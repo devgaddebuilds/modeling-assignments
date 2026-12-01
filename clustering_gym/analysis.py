@@ -220,6 +220,67 @@ fig.tight_layout()
 fig.savefig(OUT / "elbow_train_test.png", facecolor="white")
 plt.close(fig)
 
+# ---------------------------------------------------------------- slide-sized charts
+# Same numbers as above, drawn small enough to sit beside a table on a slide.
+# Both curves share one axis here; they are sums over different numbers of
+# members, so the point is that they bend at the same k, not their levels.
+fig, ax = plt.subplots(figsize=(4.4, 3.1), dpi=300)
+for values, color, name in [(train_spread, BLUE, f"Training ({len(train)} members)"),
+                            (test_spread, ORANGE, f"Test ({len(test)} members)")]:
+    ax.plot(K_RANGE, values, color=color, linewidth=1.8, marker="o", markersize=4.5,
+            markeredgecolor="white", markeredgewidth=0.8, zorder=3, label=name)
+    ax.scatter([K], [values[K - 1]], s=70, facecolor="none", edgecolor=INK,
+               linewidth=1.2, zorder=4)
+ax.axvline(K, color=MUTED, linewidth=0.9, linestyle=(0, (4, 3)), zorder=1)
+ax.annotate(f"{test_spread[0]:,.0f}", (1, test_spread[0]), xytext=(7, 3),
+            textcoords="offset points", ha="left", va="bottom", fontsize=8, color=ORANGE)
+ax.annotate(f"{test_spread[K - 1]:,.0f}", (K, test_spread[K - 1]), xytext=(-9, -5),
+            textcoords="offset points", ha="right", va="top", fontsize=8, color=ORANGE)
+ax.annotate(f"{train_spread[0]:,.0f}", (1, train_spread[0]), xytext=(7, 0),
+            textcoords="offset points", ha="left", va="center", fontsize=8, color=BLUE)
+ax.annotate(f"{train_spread[K - 1]:,.0f}", (K, train_spread[K - 1]), xytext=(6, 7),
+            textcoords="offset points", ha="left", va="bottom", fontsize=8, color=BLUE)
+ax.set_ylim(0, train_spread[0] * 1.08)
+ax.set_xticks(K_RANGE)
+ax.set_xlabel("Number of groups (k)", fontsize=9)
+ax.set_ylabel("Within-group spread", fontsize=9)
+ax.tick_params(labelsize=8)
+ax.grid(axis="y", color=GRID, linewidth=0.7)
+ax.set_axisbelow(True)
+ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
+ax.legend(loc="upper right", fontsize=8, frameon=False)
+fig.tight_layout()
+fig.savefig(OUT / "elbow_compact.png", facecolor="white")
+plt.close(fig)
+
+fig, ax = plt.subplots(figsize=(4.4, 2.1), dpi=300)
+plans = ["Baseline\n(credit everyone)", f"v1\n(credit segment {', '.join(credited)})"]
+nets = [baseline_net, v1_net]
+bars = ax.barh(plans, nets, height=0.55, color=[ORANGE, BLUE])
+ax.axvline(0, color=MUTED, linewidth=0.9)
+net_span = max(nets) - min(nets)
+for bar, net in zip(bars, nets):
+    text = f"{'−' if net < 0 else '+'}${abs(net):,}"
+    # A negative bar carries its label inside, so it cannot run into the plan name.
+    ax.text(net + net_span * 0.02, bar.get_y() + bar.get_height() / 2, text,
+            va="center", ha="left", fontsize=9, fontweight="bold",
+            color=INK if net >= 0 else "white")
+ax.set_xlim(min(nets) - net_span * 0.06, max(nets) + net_span * 0.28)
+ax.invert_yaxis()
+ax.xaxis.set_major_locator(matplotlib.ticker.MultipleLocator(500))
+ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(
+    lambda v, _: "$0" if v == 0 else f"{'−' if v < 0 else ''}${abs(v):,.0f}"))
+ax.tick_params(axis="y", length=0, labelsize=8.5)
+ax.tick_params(axis="x", labelsize=8)
+ax.spines["left"].set_visible(False)
+ax.grid(axis="x", color=GRID, linewidth=0.7)
+ax.set_axisbelow(True)
+fig.suptitle(f"Monthly net from the credit ({len(everyone)} members)",
+             x=0.03, ha="left", fontsize=10, fontweight="bold")
+fig.tight_layout()
+fig.savefig(OUT / "monthly_net.png", facecolor="white")
+plt.close(fig)
+
 # ---------------------------------------------------------------- results file
 lines = []
 add = lines.append
